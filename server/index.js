@@ -1,0 +1,72 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import dotenv from 'dotenv'
+import express from 'express'
+import cors from 'cors'
+import cookieParser from 'cookie-parser'
+
+import { connectDB } from './lib/db.js'
+import authRouter from './routes/auth.js'
+import workspacesRouter from './routes/workspaces.js'
+import clientsRouter from './routes/clients.js'
+import invoicesRouter from './routes/invoices.js'
+import aiRouter from './routes/ai.js'
+import expensesRouter from './routes/expenses.js'
+import recurringRouter from './routes/recurring.js'
+import notificationsRouter from './routes/notifications.js'
+import teamRouter from './routes/team.js'
+import portalRouter from './routes/portal.js'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const rootDir = path.resolve(__dirname, '..')
+
+dotenv.config({ path: path.join(rootDir, '.env.local') })
+dotenv.config({ path: path.join(rootDir, '.env') })
+
+const app = express()
+const port = Number(process.env.API_PORT || process.env.PORT || 4000)
+
+app.use(
+  cors({
+    origin: true,
+    credentials: true,
+  })
+)
+app.use(express.json({ limit: '5mb' }))
+app.use(cookieParser())
+
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true, db: 'mongodb' })
+})
+
+app.use('/api/auth', authRouter)
+app.use('/api/workspaces', workspacesRouter)
+app.use('/api/workspaces/:slug/clients', clientsRouter)
+app.use('/api/workspaces/:slug/invoices', invoicesRouter)
+app.use('/api/workspaces/:slug', aiRouter)
+app.use('/api/workspaces/:slug', expensesRouter)
+app.use('/api/workspaces/:slug/recurring', recurringRouter)
+app.use('/api', notificationsRouter)
+app.use('/api/workspaces/:slug/team', teamRouter)
+app.use('/api/portal', portalRouter)
+
+// Serve built React SPA in production
+const distDir = path.join(rootDir, 'dist')
+if (fs.existsSync(distDir)) {
+  app.use(express.static(distDir))
+  app.get('/{*splat}', (_req, res) => {
+    res.sendFile(path.join(distDir, 'index.html'))
+  })
+}
+
+connectDB()
+  .then(() => {
+    app.listen(port, () => {
+      console.log(`BillMate MERN server listening on http://localhost:${port}`)
+    })
+  })
+  .catch((err) => {
+    console.error('Failed to connect to MongoDB:', err.message)
+    process.exit(1)
+  })
