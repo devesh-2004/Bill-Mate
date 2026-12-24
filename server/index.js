@@ -25,7 +25,7 @@ dotenv.config({ path: path.join(rootDir, '.env.local') })
 dotenv.config({ path: path.join(rootDir, '.env') })
 
 const app = express()
-const port = Number(process.env.API_PORT || process.env.PORT || 4000)
+const port = Number(process.env.PORT || process.env.API_PORT || 4000)
 
 app.use(
   cors({
@@ -41,15 +41,19 @@ app.get('/api/health', (_req, res) => {
 })
 
 app.use('/api/auth', authRouter)
+app.use('/api/portal', portalRouter)
 app.use('/api/workspaces', workspacesRouter)
 app.use('/api/workspaces/:slug/clients', clientsRouter)
 app.use('/api/workspaces/:slug/invoices', invoicesRouter)
 app.use('/api/workspaces/:slug', aiRouter)
 app.use('/api/workspaces/:slug', expensesRouter)
 app.use('/api/workspaces/:slug/recurring', recurringRouter)
-app.use('/api', notificationsRouter)
 app.use('/api/workspaces/:slug/team', teamRouter)
-app.use('/api/portal', portalRouter)
+app.use('/api', notificationsRouter)
+
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: 'API route not found.' })
+})
 
 // Serve built React SPA in production
 const distDir = path.join(rootDir, 'dist')

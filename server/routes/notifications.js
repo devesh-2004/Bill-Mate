@@ -5,9 +5,8 @@ import { getWorkspaceBySlug } from '../lib/workspace.js'
 import { Notification } from '../models/Notification.js'
 
 const router = express.Router()
-router.use(requireAuth)
 
-router.patch('/notifications/:id/read', async (req, res) => {
+router.patch('/notifications/:id/read', requireAuth, async (req, res) => {
   if (!isValidId(req.params.id)) return res.status(404).json({ error: 'Notification not found' })
 
   const notif = await Notification.findById(req.params.id)
@@ -26,7 +25,7 @@ router.patch('/notifications/:id/read', async (req, res) => {
   res.json({ success: true })
 })
 
-router.post('/workspaces/:workspaceId/notifications/read-all', async (req, res) => {
+router.post('/workspaces/:workspaceId/notifications/read-all', requireAuth, async (req, res) => {
   const workspace = await getWorkspaceBySlug(req.user.id, req.params.workspaceId)
   if (!workspace) return res.status(403).json({ error: 'Forbidden' })
 
