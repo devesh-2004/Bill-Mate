@@ -4,12 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "concurrently -n api,web -c blue,green \"node --watch server/index.js\" \"vite\"",
-    "dev:api": "node --watch server/index.js",
-    "dev:web": "vite",
-    "build": "vite build",
+    "dev": "node init && concurrently -n api,web -c blue,green \"node --watch server/index.js\" \"vite\"",
+    "dev:api": "node init && node --watch server/index.js",
+    "dev:web": "node init && vite",
+    "build": "node init && vite build",
     "preview": "vite preview",
-    "start": "node server/index.js",
+    "start": "node init && node server/index.js",
     "lint": "eslint ."
   },
   "dependencies": {

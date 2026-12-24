@@ -11,7 +11,14 @@ import { User } from '../models/User.js'
 const router = express.Router({ mergeParams: true })
 router.use(requireAuth)
 
-const APP_URL = process.env.VITE_SITE_URL || process.env.APP_URL || 'http://localhost:5173'
+const APP_URL =
+  process.env.VITE_SITE_URL ||
+  process.env.APP_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : 'http://localhost:5173')
 
 const inviteSchema = z.object({
   email: z.string().email('Invalid email address'),

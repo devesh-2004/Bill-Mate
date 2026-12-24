@@ -41,6 +41,9 @@ const defaultAllowedOrigins = [
 const configuredOrigins = [
   process.env.VITE_SITE_URL,
   process.env.APP_URL,
+  process.env.VERCEL_URL && `https://${process.env.VERCEL_URL}`,
+  process.env.VERCEL_BRANCH_URL && `https://${process.env.VERCEL_BRANCH_URL}`,
+  process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`,
   ...(process.env.CORS_ORIGINS || '').split(','),
 ]
   .map((o) => (o || '').trim().replace(/\/+$/, ''))
@@ -69,6 +72,16 @@ app.use(
 app.use(express.json({ limit: '5mb' }))
 app.use(cookieParser())
 
+app.use('/api', async (_req, res, next) => {
+  try {
+    await connectDB()
+    next()
+  } catch (err) {
+    console.error('Database connection error:', err.message)
+    res.status(503).json({ error: 'Database connection failed.' })
+  }
+})
+
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, db: 'mongodb' })
 })
@@ -88,22 +101,26 @@ app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'API route not found.' })
 })
 
-// Serve built React SPA in production
+// Serve built React SPA in standalone Node mode
 const distDir = path.join(rootDir, 'dist')
-if (fs.existsSync(distDir)) {
+if (!process.env.VERCEL && !globalThis.__BILLMATE_SERVERLESS__ && fs.existsSync(distDir)) {
   app.use(express.static(distDir))
   app.get('/{*splat}', (_req, res) => {
     res.sendFile(path.join(distDir, 'index.html'))
   })
 }
 
-connectDB()
-  .then(() => {
-    app.listen(port, () => {
-      console.log(`BillMate MERN server listening on http://localhost:${port}`)
+if (!process.env.VERCEL && !globalThis.__BILLMATE_SERVERLESS__) {
+  connectDB()
+    .then(() => {
+      app.listen(port, () => {
+        console.log(`BillMate MERN server listening on http://localhost:${port}`)
+      })
     })
-  })
-  .catch((err) => {
-    console.error('Failed to connect to MongoDB:', err.message)
-    process.exit(1)
-  })
+    .catch((err) => {
+      console.error('Failed to connect to MongoDB:', err.message)
+      process.exit(1)
+    })
+}
+
+export default app
