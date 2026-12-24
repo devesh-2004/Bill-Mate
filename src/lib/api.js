@@ -1,58 +1,94 @@
+import axios from 'axios'
+
 const TOKEN_KEY = 'billmate_token'
+
+function getApiBaseUrl() {
+  const configured = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '')
+  if (configured) return configured
+
+  if (typeof window !== 'undefined') {
+    const { protocol, hostname, port } = window.location
+    if (port === '5173' || port === '4173') {
+      const apiPort = (import.meta.env.VITE_API_PORT || '4000').trim()
+      return `${protocol}//${hostname}:${apiPort}`
+    }
+  }
+
+  return ''
+}
+
+export const API_BASE_URL = getApiBaseUrl()
+
+export function resolveApiUrl(path) {
+  if (!path) return API_BASE_URL
+  if (/^https?:\/\//i.test(path)) return path
+  if (!API_BASE_URL) return path
+  return `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`
+}
 
 export function setStoredToken(token) {
   if (token) localStorage.setItem(TOKEN_KEY, token)
   else localStorage.removeItem(TOKEN_KEY)
 }
 
-export async function apiFetch(path, options = {}) {
-  const headers = new Headers(options.headers || {})
+export const apiClient = axios.create({
+  baseURL: API_BASE_URL || undefined,
+  withCredentials: true,
+})
+
+apiClient.interceptors.request.use((config) => {
   const token = typeof window !== 'undefined' ? localStorage.getItem(TOKEN_KEY) : null
-
-  if (token && !headers.has('Authorization')) {
-    headers.set('Authorization', `Bearer ${token}`)
+  if (token && !config.headers.get('Authorization')) {
+    config.headers.set('Authorization', `Bearer ${token}`)
   }
+  return config
+})
 
-  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData
-  if (!isFormData && options.body && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json')
-  }
+export const portalClient = axios.create({
+  baseURL: API_BASE_URL || undefined,
+  withCredentials: true,
+})
 
-  const res = await fetch(path, {
-    ...options,
-    headers,
-    credentials: 'include',
-  })
-
-  const data = await res.json().catch(() => null)
-  if (!res.ok) {
-    const err = new Error(data?.error || `Request failed (${res.status})`)
-    err.status = res.status
-    err.data = data
-    throw err
-  }
-  return data
+function normalizeAxiosError(error) {
+  const status = error?.response?.status
+  const data = error?.response?.data ?? null
+  const message =
+    (data && typeof data === 'object' && data.error) ||
+    (status ? `Request failed (${status})` : error?.message || 'Request failed')
+  const err = new Error(message)
+  err.status = status
+  err.data = data
+  return err
 }
 
-export async function portalFetch(path, options = {}) {
-  const headers = new Headers(options.headers || {})
-  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData
-  if (!isFormData && options.body && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json')
+async function requestWithClient(client, path, options = {}) {
+  const headers = { ...(options.headers || {}) }
+  const data = options.data !== undefined ? options.data : options.body
+  const isFormData = typeof FormData !== 'undefined' && data instanceof FormData
+
+  if (!isFormData && data !== undefined && !headers['Content-Type'] && !headers['content-type']) {
+    headers['Content-Type'] = 'application/json'
   }
 
-  const res = await fetch(path, {
-    ...options,
-    headers,
-    credentials: 'include',
-  })
-
-  const data = await res.json().catch(() => null)
-  if (!res.ok) {
-    const err = new Error(data?.error || `Request failed (${res.status})`)
-    err.status = res.status
-    err.data = data
-    throw err
+  try {
+    const res = await client.request({
+      url: path,
+      method: options.method || 'GET',
+      data,
+      params: options.params,
+      headers,
+      signal: options.signal,
+    })
+    return res.data
+  } catch (error) {
+    throw normalizeAxiosError(error)
   }
-  return data
+}
+
+export function apiFetch(path, options = {}) {
+  return requestWithClient(apiClient, path, options)
+}
+
+export function portalFetch(path, options = {}) {
+  return requestWithClient(portalClient, path, options)
 }

@@ -27,6 +27,7 @@ BillMate is a **MERN Stack** (**M**ongoDB, **E**xpress.js, **R**eact.js, **N**od
 | `react` | `19.2.3` | Core UI component library, state/context management (`useState`, `useEffect`, `useCallback`, `useContext`). | All `src/**/*.jsx` |
 | `react-dom` | `19.2.3` | Mounts the React root tree into `<div id="root">` inside `index.html`. | `src/main.jsx` |
 | `react-router-dom` | `^7.6.0` | Client-side SPA routing (`BrowserRouter`, `Routes`, `Route`, `Outlet`, `Navigate`, `Link`, `useParams`, `useNavigate`, `useSearchParams`, `useLocation`) for public pages, workspace-scoped dashboard routes, and client portal routes. | `src/App.jsx`, layouts, pages, navigation components |
+| `axios` | `^1.23.0` | Frontend HTTP client (`apiClient`, `portalClient`) with `withCredentials: true`, JWT bearer interceptor, and automatic Express API URL resolution for CORS and production builds. | `src/lib/api.js` |
 
 ### Forms & Schema Validation
 | Package | Version | Use Case in BillMate | Where Used |
@@ -100,7 +101,7 @@ BillMate is a **MERN Stack** (**M**ongoDB, **E**xpress.js, **R**eact.js, **N**od
 - **`node:crypto`**: Generates 32-byte client portal magic tokens, hashes tokens with SHA-256 (`client_portal_access`), and signs/verifies `billmate_portal_session` cookies using HMAC-SHA256 + `timingSafeEqual` (`server/lib/portalSession.js`, `server/routes/clients.js`, `server/routes/portal.js`).
 - **`node:events` (`EventEmitter`)**: Powers the in-process workspace event bus that feeds Express SSE streams (`server/lib/events.js`).
 - **`node:stream` (`Readable`)**: Converts `multer` file buffers into readable streams for MongoDB GridFS uploads (`server/lib/gridfs.js`).
-- **Browser `EventSource` & `fetch`**: Consumes live workspace SSE events (`RealtimeProvider.jsx`) and sends credentialed REST requests (`src/lib/api.js`).
+- **Browser `EventSource`**: Consumes live workspace SSE events (`src/components/RealtimeProvider.jsx`), while HTTP API calls go through Axios (`src/lib/api.js`).
 - **Browser `localStorage` & `sessionStorage`**: Persists selected theme (`billmate-theme`), JWT token fallback (`billmate_token`), last selected workspace (`workspace_id`), and post-login flash toasts (`bm_flash`).
 - **Google Fonts (`Geist` & `Geist Mono`)**: Loaded in `index.html` and mapped to `--font-sans` / `--font-mono` in `src/index.css`.
 

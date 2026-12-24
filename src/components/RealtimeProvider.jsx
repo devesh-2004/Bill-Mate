@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
+import { resolveApiUrl } from '@/lib/api'
 
 const toastedIds = new Set()
 
@@ -33,7 +34,7 @@ export function RealtimeProvider({ workspaceSlug, onInvoiceChange, onNotificatio
   useEffect(() => {
     if (!workspaceSlug) return
 
-    const source = new EventSource(`/api/workspaces/${workspaceSlug}/events`, {
+    const source = new EventSource(resolveApiUrl(`/api/workspaces/${workspaceSlug}/events`), {
       withCredentials: true,
     })
 

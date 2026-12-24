@@ -27,10 +27,43 @@ dotenv.config({ path: path.join(rootDir, '.env') })
 const app = express()
 const port = Number(process.env.PORT || process.env.API_PORT || 4000)
 
+const defaultAllowedOrigins = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:4173',
+  'http://127.0.0.1:4173',
+  'http://localhost:4000',
+  'http://127.0.0.1:4000',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+]
+
+const configuredOrigins = [
+  process.env.VITE_SITE_URL,
+  process.env.APP_URL,
+  ...(process.env.CORS_ORIGINS || '').split(','),
+]
+  .map((o) => (o || '').trim().replace(/\/+$/, ''))
+  .filter(Boolean)
+
+const allowedOrigins = new Set([...defaultAllowedOrigins, ...configuredOrigins])
+
+app.set('trust proxy', 1)
 app.use(
   cors({
-    origin: true,
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.has('*') || allowedOrigins.has(origin.replace(/\/+$/, ''))) {
+        return callback(null, true)
+      }
+      if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
+        return callback(null, true)
+      }
+      return callback(null, false)
+    },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    optionsSuccessStatus: 204,
   })
 )
 app.use(express.json({ limit: '5mb' }))

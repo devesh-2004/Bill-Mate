@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { TrendingUp, TrendingDown, Wallet, Paperclip } from 'lucide-react'
 import { ExpenseManager } from '@/components/ExpenseManager'
 import { DeleteButton } from '@/components/DeleteButton'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, resolveApiUrl } from '@/lib/api'
 
 export default function ExpensesPage() {
   const { workspaceSlug } = useParams()
@@ -98,7 +98,7 @@ export default function ExpensesPage() {
                     <span>{e.description}</span>
                     {e.receipt_url && (
                       <Button variant="ghost" size="icon" className="h-6 w-6" asChild title="View receipt">
-                        <a href={e.receipt_url} target="_blank" rel="noreferrer">
+                        <a href={resolveApiUrl(e.receipt_url)} target="_blank" rel="noreferrer">
                           <Paperclip className="h-3.5 w-3.5 text-indigo-500" />
                         </a>
                       </Button>
